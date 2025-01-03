@@ -1,0 +1,41 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\~REPOs\\A - CausationAlarmCollection\\.git\\CausationAlarmCollection\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{7D240043-E8D1-41CB-97D6-18593B369C81}|CausationAlarmCollection.csproj|c:\\~repos\\a - causationalarmcollection\\.git\\causationalarmcollection\\projectserviceextension.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{7D240043-E8D1-41CB-97D6-18593B369C81}|CausationAlarmCollection.csproj|solutionrelative:projectserviceextension.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 1,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ProjectServiceExtension.cs",
+              "DocumentMoniker": "C:\\~REPOs\\A - CausationAlarmCollection\\.git\\CausationAlarmCollection\\ProjectServiceExtension.cs",
+              "RelativeDocumentMoniker": "ProjectServiceExtension.cs",
+              "ToolTip": "C:\\~REPOs\\A - CausationAlarmCollection\\.git\\CausationAlarmCollection\\ProjectServiceExtension.cs",
+              "RelativeToolTip": "ProjectServiceExtension.cs",
+              "ViewState": "AgIAADAAAAAAAAAAAAAwwDcAAAAQAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2024-12-31T13:32:21.362Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
