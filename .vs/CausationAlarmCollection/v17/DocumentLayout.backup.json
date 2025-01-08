@@ -3,14 +3,11 @@
   "WorkspaceRootPath": "C:\\~REPOs\\A - CausationAlarmCollection\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{7D240043-E8D1-41CB-97D6-18593B369C81}|CausationAlarmCollection.csproj|C:\\~REPOs\\A - CausationAlarmCollection\\projectserviceextension.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{7D240043-E8D1-41CB-97D6-18593B369C81}|CausationAlarmCollection.csproj|c:\\~repos\\a - causationalarmcollection\\projectserviceextension.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{7D240043-E8D1-41CB-97D6-18593B369C81}|CausationAlarmCollection.csproj|solutionrelative:projectserviceextension.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{00000000-0000-0000-0000-000000000000}|\u003CSolution\u003E|CausationAlarmCollection||{04B8AB82-A572-4FEF-95CE-5222444B6B64}|"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{7D240043-E8D1-41CB-97D6-18593B369C81}|CausationAlarmCollection.csproj|c:\\~repos\\a - causationalarmcollection\\||{B270807C-D8C6-49EB-8EBE-8E8D566637A1}|5e9a8ac2-4f34-4521-858f-4c248ba31532"
     }
   ],
   "DocumentGroupContainers": [
@@ -19,13 +16,19 @@
       "VerticalTabListWidth": 256,
       "DocumentGroups": [
         {
-          "DockedWidth": 200,
-          "SelectedChildIndex": 2,
+          "DockedWidth": 149,
+          "SelectedChildIndex": -1,
           "Children": [
             {
               "$type": "Bookmark",
               "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
-            },
+            }
+          ]
+        },
+        {
+          "DockedWidth": 251,
+          "SelectedChildIndex": 1,
+          "Children": [
             {
               "$type": "Document",
               "DocumentIndex": 1,
@@ -35,8 +38,7 @@
               "ToolTip": "C:\\~REPOs\\A - CausationAlarmCollection\\CausationAlarmCollection.csproj",
               "RelativeToolTip": "CausationAlarmCollection.csproj",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
-              "WhenOpened": "2025-01-03T14:13:42.606Z",
-              "EditorCaption": ""
+              "WhenOpened": "2025-01-03T14:13:42.606Z"
             },
             {
               "$type": "Document",
@@ -46,7 +48,7 @@
               "RelativeDocumentMoniker": "ProjectServiceExtension.cs",
               "ToolTip": "C:\\~REPOs\\A - CausationAlarmCollection\\ProjectServiceExtension.cs",
               "RelativeToolTip": "ProjectServiceExtension.cs",
-              "ViewState": "AgIAAB4AAAAAAAAAAAAAwHwAAAA+AAAAAAAAAA==",
+              "ViewState": "AgIAABsAAAAAAAAAAAAQwCsAAABlAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2024-12-31T13:32:21.362Z",
               "EditorCaption": ""

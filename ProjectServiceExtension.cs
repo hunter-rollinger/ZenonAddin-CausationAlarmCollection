@@ -15,11 +15,11 @@ namespace CausationAlarmCollection
         IOnlineVariableContainer alarms = null;
         IOnlineVariableContainer addinVars = null;
 
-        // -----!!!!!----- change the below based on how you want the alarms to be recorded
-        // -----!!!!!----- if both are set to the same value addin will use a hybrid method
-        internal readonly bool usePackMLStates = true;
-        internal readonly bool useAlarmReceived = true;
-        internal readonly int[] alarmingStates = new int[] { 2, 7, 8, 9 };
+        // STOPPED/STOPPING STATES --- 2-Stopped | 7-Stopping | 8-Aborting | 9-Aborted
+        // RESET/RESETTING STATES --- 1-Clearing | 3-Starting | 15-Resetting
+        internal readonly int[] alarmingStates = new int[] { 2, 7, 8, 9, 1, 3, 15};
+        // 4-Idle | 5-Suspended | 6-Execute | 10-Holding | 11-Held | 12-Unholding | 13-Suspending | 14-Unsuspending | 16-Completing | 17-Complete
+        internal readonly int[] runningStates = new int[] { 4, 5, 6, 10, 11 ,12, 13, 14, 16, 17 };
 
         internal bool alarmLatch = false;
         internal bool alarmActive = false;
@@ -29,13 +29,19 @@ namespace CausationAlarmCollection
         internal readonly int booleanGetValue = 0;
 
         internal readonly string pml = "PLC_PackML_State";
-        internal readonly string aml = "AlarmReceived";
 
         public void Start(IProject context, IBehavior behavior)
         {
             try
             {
                 _project = context;
+                alarms = _project.OnlineVariableContainerCollection["AlarmCauses"];
+                if (alarms == null) { alarms = _project.OnlineVariableContainerCollection.Create("AlarmCauses"); }
+                alarms.AddVariable(pml);
+                alarms.Changed += Variables_Changed;
+                alarms.Activate();
+
+                // addin vars have to be in an online collection otherwise they don't report properly
                 addinVars = _project.OnlineVariableContainerCollection["CausationAlarmVars"];
                 if (addinVars == null) { addinVars = _project.OnlineVariableContainerCollection.Create("CausationAlarmVars"); }
                 addinVars.AddVariable("Addin_CausationAlarm");
@@ -44,26 +50,18 @@ namespace CausationAlarmCollection
                 addinVars.AddVariable("Addin_CausationAlarm_Text");
                 addinVars.Activate();
 
-                alarms = _project.OnlineVariableContainerCollection["AlarmCauses"];
-                if (alarms == null) { alarms = _project.OnlineVariableContainerCollection.Create("AlarmCauses"); }
-                alarms.AddVariable(pml);
-                alarms.AddVariable(aml);
-                alarms.Changed += Variables_Changed;
-                alarms.Activate();
-
                 // get current values in case of refresh while alarm is active
                 alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
                 alarmActive = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Active"].GetValue(booleanGetValue).ToString());
 
-                _project = context;
                 _project.AlarmMessageList.AlarmEntryReceived += AML_EntryReceived;
             }
             catch (Exception ex)
             {
-                context.Parent.Parent.WriteLogEntry(
+                _project.Parent.Parent.WriteLogEntry(
                     Scada.AddIn.Contracts.Application.MessageLevel.Error,
                     $"Error while starting the Causation Alarm Collection Addin: {ex}",
-                    context.Name.ToString()
+                    _project.Name.ToString()
                     );
                 Nullify();
             }
@@ -81,64 +79,18 @@ namespace CausationAlarmCollection
         {
             try
             {
-                string name = e.Variable.Name;
                 // alarm latch catches the first alarm
                 // alarm active is the flag to trigger alarm capture (packml or alarm active class)
-
-                #region PACK_ML VERSION - If PackML state matches, record causation.
-                if (name == pml && usePackMLStates && !useAlarmReceived)
+                if (e.Variable.Name == pml)
                 {
                     alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
+                    bool currentAlarm = BoolParse(_project.VariableCollection["Addin_CausationAlarm"].GetValue(booleanGetValue).ToString());
                     int value = int.Parse(e.Variable.GetValue(intGetValue).ToString());
-                    // 2-Stopped | 7-Stopping | 8-Aborting | 9-Aborted
                     if (IsPackMLAlarming() && !alarmLatch)
                     { _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, true); }
                     else if (!IsPackMLAlarming() && alarmLatch)
                     { Nullify(); }  // reset all variables
                 }
-                #endregion
-
-                #region (DOESN'T WORK) ALARM STATUS VERSION - If ANY active alarms, record causation.
-                if (name == aml && useAlarmReceived && !usePackMLStates)
-                {
-                    alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
-                    int value = int.Parse(e.Variable.GetValue(intGetValue).ToString());
-                    if (value != 0 && !alarmLatch)
-                    { _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, true); }
-                    else if (value == 0 && alarmLatch)
-                    { Nullify(); }  // reset all variables
-                }
-                #endregion
-
-                #region (DOESN'T WORK) HYBRID - If ANY active alarms AND PackML state matches, record causation.
-                // if both variable states are the same this method will always be used.
-                if ((usePackMLStates && useAlarmReceived) || (!usePackMLStates && !useAlarmReceived))
-                {
-                    alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
-                    int triggerValue = int.Parse(e.Variable.GetValue(intGetValue).ToString());
-                    int? otherValue = null;
-                    bool? result = null;
-                
-                    // THIS IF/ELSE IF IS ONLY TO CHECK ALARM STATUS NOTHING ELSE
-                    if (e.Variable.Name == pml) // if cause variable is packml get alarmsreceived
-                    {
-                        otherValue = int.Parse(_project.VariableCollection[aml].GetValue(intGetValue).ToString());
-                        if (IsPackMLAlarming() && otherValue != 0 && !alarmLatch) { result = true; }
-                        else if (!IsPackMLAlarming() && otherValue == 0) { result = false; }
-                    }
-                    else if (e.Variable.Name == aml)    // if cause variable is alarmsreceived get packml
-                    {
-                        if (IsPackMLAlarming() && triggerValue != 0 && !alarmLatch) { result = true; }
-                        else if (!IsPackMLAlarming() && triggerValue == 0) { result = false; }
-                    }
-                
-                    // THIS IF/ELSE IF IS TO SET ADDIN VARIABLES
-                    if (result == true && !alarmLatch)
-                    { _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, true); }
-                    else if (result == false && alarmLatch)
-                    { Nullify(); }  // reset all variables
-                }
-                #endregion
             }
             catch (Exception ex)
             {
@@ -220,7 +172,8 @@ namespace CausationAlarmCollection
             try
             {
                 int packState = int.Parse(_project.VariableCollection[pml].GetValue(intGetValue).ToString());
-                if (alarmingStates.Contains(packState)) { return true; }
+                if (alarmingStates.Contains(packState)) { return true; }    // PackML is in an alarm or stop state
+                else if (runningStates.Contains(packState)) { return false; }   // PackML is running, clear held alarm
                 else { return false; }
             }
             catch (Exception ex)
