@@ -84,11 +84,11 @@ namespace CausationAlarmCollection
                 if (e.Variable.Name == pml)
                 {
                     alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
-                    bool currentAlarm = BoolParse(_project.VariableCollection["Addin_CausationAlarm"].GetValue(booleanGetValue).ToString());
+                    alarmActive = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Active"].GetValue(booleanGetValue).ToString());
                     int value = int.Parse(e.Variable.GetValue(intGetValue).ToString());
                     if (IsPackMLAlarming() && !alarmLatch)
                     { _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, true); }
-                    else if (!IsPackMLAlarming() && alarmLatch)
+                    else if ((!IsPackMLAlarming() && alarmLatch) || (!IsPackMLAlarming() && !alarmLatch && alarmActive))
                     { Nullify(); }  // reset all variables
                 }
             }

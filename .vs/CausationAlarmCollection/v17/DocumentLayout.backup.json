@@ -16,7 +16,7 @@
       "VerticalTabListWidth": 256,
       "DocumentGroups": [
         {
-          "DockedWidth": 149,
+          "DockedWidth": 121,
           "SelectedChildIndex": -1,
           "Children": [
             {
@@ -26,7 +26,7 @@
           ]
         },
         {
-          "DockedWidth": 251,
+          "DockedWidth": 279,
           "SelectedChildIndex": 1,
           "Children": [
             {
@@ -48,7 +48,7 @@
               "RelativeDocumentMoniker": "ProjectServiceExtension.cs",
               "ToolTip": "C:\\~REPOs\\A - CausationAlarmCollection\\ProjectServiceExtension.cs",
               "RelativeToolTip": "ProjectServiceExtension.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAAvAAAAAAAAAA==",
+              "ViewState": "AgIAAEUAAAAAAAAAAAAswFsAAAAUAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2024-12-31T13:32:21.362Z",
               "EditorCaption": ""
