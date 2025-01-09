@@ -15,11 +15,14 @@ namespace CausationAlarmCollection
         IOnlineVariableContainer alarms = null;
         IOnlineVariableContainer addinVars = null;
 
-        // STOPPED/STOPPING STATES --- 2-Stopped | 7-Stopping | 8-Aborting | 9-Aborted
-        // RESET/RESETTING STATES --- 1-Clearing | 3-Starting | 15-Resetting
-        internal readonly int[] alarmingStates = new int[] { 2, 7, 8, 9, 1, 3, 15};
-        // 4-Idle | 5-Suspended | 6-Execute | 10-Holding | 11-Held | 12-Unholding | 13-Suspending | 14-Unsuspending | 16-Completing | 17-Complete
-        internal readonly int[] runningStates = new int[] { 4, 5, 6, 10, 11 ,12, 13, 14, 16, 17 };
+        // STOP STATES --- 2-Stopped | 7-Stopping | 8-Aborting | 9-Aborted
+        // RESET STATES --- 1-Clearing | 3-Starting | 15-Resetting
+        // SUSPEND STATES --- 5-Suspended | 13-Suspending | 14-Unsuspending
+        // HOLDING STATES --- 10-Holding | 11-Held | 12-Unholding
+        // UNKNOWN STATES --- 4-Idle | 16-Completing | 17-Complete
+        internal readonly int[] alarmingStates = new int[] { 2, 7, 8, 9, 1, 3, 15, 5, 13, 14, 10, 11, 12, 4, 16, 17 };
+        // RUN STATE --- 6-Execute
+        internal readonly int[] runningStates = new int[] { 6 };
 
         internal bool alarmLatch = false;
         internal bool alarmActive = false;
