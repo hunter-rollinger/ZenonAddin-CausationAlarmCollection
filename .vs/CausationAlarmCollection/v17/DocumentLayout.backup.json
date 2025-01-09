@@ -48,7 +48,11 @@
               "RelativeDocumentMoniker": "ProjectServiceExtension.cs",
               "ToolTip": "C:\\~REPOs\\A - CausationAlarmCollection\\ProjectServiceExtension.cs",
               "RelativeToolTip": "ProjectServiceExtension.cs",
+<<<<<<< HEAD
               "ViewState": "AgIAAEUAAAAAAAAAAAAswFsAAAAUAAAAAAAAAA==",
+=======
+              "ViewState": "AgIAAEUAAAAAAAAAAAAuwFsAAAA6AAAAAAAAAA==",
+>>>>>>> 17ab1cd1124110f9a2f19d9bc26d25ff8f036973
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2024-12-31T13:32:21.362Z",
               "EditorCaption": ""
