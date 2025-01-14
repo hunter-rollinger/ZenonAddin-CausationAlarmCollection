@@ -12,7 +12,7 @@ namespace CausationAlarmCollection
         #region IProjectServiceExtension implementation
 
         IProject _project = null;
-        IOnlineVariableContainer alarms = null;
+        IOnlineVariableContainer varUpdates = null;
         IOnlineVariableContainer addinVars = null;
 
         // STOP STATES --- 2-Stopped | 7-Stopping | 8-Aborting | 9-Aborted
@@ -24,25 +24,26 @@ namespace CausationAlarmCollection
         // RUN STATE --- 6-Execute
         internal readonly int[] runningStates = new int[] { 6 };
 
-        internal bool alarmLatch = false;
-        internal bool alarmActive = false;
-
-        internal readonly int intGetValue = 0;
-        internal readonly int stringGetValue = 0;
-        internal readonly int booleanGetValue = 0;
-
-        internal readonly string pml = "PLC_PackML_State";
+        internal bool alarmLatch = false;   // latch to prevent alarm overwriting
+        internal bool alarmActive = false;  // cause alarm status (alarm in zenon)
+        internal bool alarmRequest = false; // is addin looking for an alarm?
+        internal string alarmText = string.Empty; // causation alarm text (dynamic)
+        internal int activeAlarmCount = 0;  // number of active alarms in alarm class
+        internal bool alarmCaught = false;    // set via aml update
 
         public void Start(IProject context, IBehavior behavior)
         {
             try
             {
                 _project = context;
-                alarms = _project.OnlineVariableContainerCollection["AlarmCauses"];
-                if (alarms == null) { alarms = _project.OnlineVariableContainerCollection.Create("AlarmCauses"); }
-                alarms.AddVariable(pml);
-                alarms.Changed += Variables_Changed;
-                alarms.Activate();
+                varUpdates = _project.OnlineVariableContainerCollection["CausationVarUpdates"];
+                if (varUpdates == null) { varUpdates = _project.OnlineVariableContainerCollection.Create("CausationVarUpdates"); }
+                varUpdates.AddVariable("PLC_PackML_State");
+                varUpdates.AddVariable("Addin_CausationAlarm_Text");
+                varUpdates.AddVariable("Addin_CausationAlarm_Active");
+                varUpdates.AddVariable("ActiveAlarmClasses[0]");
+                varUpdates.Changed += Variable_Update;
+                varUpdates.Activate();
 
                 // addin vars have to be in an online collection otherwise they don't report properly
                 addinVars = _project.OnlineVariableContainerCollection["CausationAlarmVars"];
@@ -50,15 +51,16 @@ namespace CausationAlarmCollection
                 addinVars.AddVariable("Addin_CausationAlarm");
                 addinVars.AddVariable("Addin_CausationAlarm_Active");
                 addinVars.AddVariable("Addin_CausationAlarm_Latch");
-                addinVars.AddVariable("Addin_CausationAlarm_Text");
                 addinVars.Activate();
 
-                // get current values in case of refresh while alarm is active
-                alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
-                alarmActive = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Active"].GetValue(booleanGetValue).ToString());
-
+                // subscribe to aml entries
                 _project.AlarmMessageList.AlarmEntryReceived += AML_EntryReceived;
+                _project.AlarmMessageList.AlarmEntryCleared += AML_EntryCleared;
+
+                // get current values in case of refresh while alarm is active
+                UpdateVariables();
             }
+            #region catch
             catch (Exception ex)
             {
                 _project.Parent.Parent.WriteLogEntry(
@@ -68,33 +70,41 @@ namespace CausationAlarmCollection
                     );
                 Nullify();
             }
+            #endregion
         }
 
         public void Stop()
         {   // clear everything on stop
-            alarms.Deactivate();
+            varUpdates.Deactivate();
             addinVars.Deactivate();
-            _project.AlarmMessageList.AlarmEntryReceived -= AML_EntryReceived;
             _project = null;
         }
 
-        private void Variables_Changed(object sender, Scada.AddIn.Contracts.Variable.ChangedEventArgs e)
-        {
+        private void Variable_Update(object sender, Scada.AddIn.Contracts.Variable.ChangedEventArgs e)
+        {   // triggers on PLC_PackML_State, Addin_CausationAlarm_Text, Addin_CausationAlarm_Active
             try
             {
-                // alarm latch catches the first alarm
-                // alarm active is the flag to trigger alarm capture (packml or alarm active class)
-                if (e.Variable.Name == pml)
-                {
-                    alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
-                    alarmActive = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Active"].GetValue(booleanGetValue).ToString());
-                    int value = int.Parse(e.Variable.GetValue(intGetValue).ToString());
-                    if (IsPackMLAlarming() && !alarmLatch)
+                UpdateVariables();
+                if (e.Variable.Name == "PLC_PackML_State")
+                {   // check packml for alarm state
+                    if (IsPackMLAlarming() && !alarmRequest && !alarmLatch && !alarmActive)
                     { _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, true); }
-                    else if ((!IsPackMLAlarming() && alarmLatch) || (!IsPackMLAlarming() && !alarmLatch && alarmActive))
-                    { Nullify(); }  // reset all variables
+                    else if (!IsPackMLAlarming() && (alarmRequest || alarmLatch || alarmActive))
+                    { _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, false); }
+                }
+                else if (e.Variable.Name == "Addin_CausationAlarm_Active" || e.Variable.Name == "Addin_CausationAlarm_Text" || e.Variable.Name == "ActiveAlarmClasses[0]")
+                {   // activate alarm if all parameters meet requirements
+                    if (IsPackMLAlarming() && !alarmLatch && !alarmActive && alarmRequest && !string.IsNullOrWhiteSpace(alarmText) && (activeAlarmCount != 0 || alarmCaught))
+                    {
+                        _project.VariableCollection["Addin_CausationAlarm"].SetValue(0, true);
+                        _project.VariableCollection["Addin_CausationAlarm_Latch"].SetValue(0, true);
+                    }
+                    // if packml is not alarming && (alarm text has content || dynamic alarm true|| alarm latch true || alarm request true) && no active alarms
+                    else if (!IsPackMLAlarming() && (alarmActive || alarmLatch || alarmRequest)) // && (!alarmCaught && activeAlarmCount == 0))
+                    { Nullify(); }
                 }
             }
+            #region catch
             catch (Exception ex)
             {
                 _project.Parent.Parent.WriteLogEntry(
@@ -104,33 +114,29 @@ namespace CausationAlarmCollection
                    );
                 Nullify();
             }
+            #endregion
         }
 
         private void AML_EntryReceived(object sender, Scada.AddIn.Contracts.AlarmMessageList.AlarmEntryReceivedEventArgs e)
-        {
+        {   // triggers on ALL aml received
             try
             {
-                if (AlarmEntryReceivedEventArgs.Empty != e)
+                if (Scada.AddIn.Contracts.AlarmMessageList.ChangedEventArgs.Empty != e)
                 {
+                    UpdateVariables();
                     IAlarmEntry activeEntry = e.Item;
-                    int activeClass = activeEntry.ClassIndex;
-                    string alarm_Text = activeEntry.Text;
-                    alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(booleanGetValue).ToString());
-                    alarmActive = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Active"].GetValue(booleanGetValue).ToString());
-                    bool currentAlarm = BoolParse(_project.VariableCollection["Addin_CausationAlarm"].GetValue(booleanGetValue).ToString());
-                    string currentText = _project.VariableCollection["Addin_CausationAlarm_Text"].GetValue(stringGetValue).ToString();
+                    int entryClass = activeEntry.ClassIndex;
+                    string entryText = activeEntry.Text;
 
-                    // alarm class in zenon is 1
-                    // alarm latch catches the first alarm
-                    // alarm active is the flag to trigger alarm capture (packml or alarm active class)
-                    if (activeClass == 1 && !alarmLatch && alarmActive && !string.IsNullOrWhiteSpace(alarm_Text) && !currentAlarm && currentText != alarm_Text)
+                    if (entryClass == 1 && !alarmLatch && !string.IsNullOrWhiteSpace(entryText) && !alarmActive && activeAlarmCount == 0)
                     {
-                        _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, alarm_Text);
-                        _project.VariableCollection["Addin_CausationAlarm"].SetValue(0, true);
-                        _project.VariableCollection["Addin_CausationAlarm_Latch"].SetValue(0, true);
+                        _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, entryText);
+                        activeAlarmCount += 1;
+                        alarmCaught = true;
                     }
                 }
             }
+            #region catch
             catch (Exception ex)
             {
                 _project.Parent.Parent.WriteLogEntry(
@@ -140,24 +146,57 @@ namespace CausationAlarmCollection
                     );
                 Nullify();
             }
+            #endregion
+        }
+
+        private void AML_EntryCleared(object sender, Scada.AddIn.Contracts.AlarmMessageList.AlarmEntryClearedEventArgs e)
+        {   // triggers on ALL aml clears
+            try
+            {
+                if (Scada.AddIn.Contracts.AlarmMessageList.ChangedEventArgs.Empty != e)
+                {
+                    UpdateVariables();
+                    IAlarmEntry activeEntry = e.Item;
+                    int entryClass = activeEntry.ClassIndex;
+                    string entryText = activeEntry.Text;
+                    string entryVariable = activeEntry.VariableName;
+
+                    if (entryText == alarmText && entryVariable == "Addin_CausationAlarm" && entryClass == 1)
+                    { _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, ""); }
+                }
+            }
+            #region catch
+            catch (Exception ex)
+            {
+                _project.Parent.Parent.WriteLogEntry(
+                    Scada.AddIn.Contracts.Application.MessageLevel.Error,
+                    $"Error when AML entry received in Causation Alarm Collection Addin: {ex}",
+                    _project.Name.ToString()
+                    );
+                Nullify();
+            }
+            #endregion
         }
 
         private void Nullify()
-        {
+        {   // reset button
             _project.VariableCollection["Addin_CausationAlarm"].SetValue(0, false);
-            _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, "");
+            //_project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, "");
             _project.VariableCollection["Addin_CausationAlarm_Latch"].SetValue(0, false);
             _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, false);
+            _project.VariableCollection["ActiveAlarmClasses[0]"].SetValue(0, 0);
+            UpdateVariables();
         }
 
         private bool BoolParse(string input)
-        {
+        {   // parse int for bool
             try
             {
                 int tmp = int.Parse(input);
                 if (tmp == 1) { return true; }
                 else { return false; }
             }
+            #region catch
             catch (Exception ex)
             {
                 _project.Parent.Parent.WriteLogEntry(
@@ -168,17 +207,19 @@ namespace CausationAlarmCollection
                 Nullify();
                 return false;
             }
+            #endregion
         }
 
         private bool IsPackMLAlarming()
-        {
+        {   // updates the packml variable in the addin
             try
             {
-                int packState = int.Parse(_project.VariableCollection[pml].GetValue(intGetValue).ToString());
+                int packState = int.Parse(_project.VariableCollection["PLC_PackML_State"].GetValue(0).ToString());
                 if (alarmingStates.Contains(packState)) { return true; }    // PackML is in an alarm or stop state
                 else if (runningStates.Contains(packState)) { return false; }   // PackML is running, clear held alarm
                 else { return false; }
             }
+            #region catch
             catch (Exception ex)
             {
                 _project.Parent.Parent.WriteLogEntry(
@@ -189,6 +230,36 @@ namespace CausationAlarmCollection
                 Nullify();
                 return false;
             }
+            #endregion
+        }
+
+        private void UpdateVariables()
+        {   // update all variables in the addin (minus packml)
+            try
+            {
+                alarmLatch = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Latch"].GetValue(0).ToString());
+                alarmRequest = BoolParse(_project.VariableCollection["Addin_CausationAlarm_Active"].GetValue(0).ToString());
+                alarmActive = BoolParse(_project.VariableCollection["Addin_CausationAlarm"].GetValue(0).ToString());
+                alarmText = _project.VariableCollection["Addin_CausationAlarm_Text"].GetValue(0).ToString();
+
+                int tmp = int.Parse(_project.VariableCollection["ActiveAlarmClasses[0]"].GetValue(0).ToString());
+                if (!alarmCaught || (alarmCaught && tmp != 0))
+                { 
+                    activeAlarmCount = tmp;
+                    alarmCaught = false;
+                }
+            }
+            #region catch
+            catch (Exception ex)
+            {
+                _project.Parent.Parent.WriteLogEntry(
+                    Scada.AddIn.Contracts.Application.MessageLevel.Error,
+                    $"Error while updating variables in the Causation Alarm Collection Addin: {ex}",
+                    _project.Name.ToString()
+                    );
+                Nullify();
+            }
+            #endregion
         }
 
         #endregion
