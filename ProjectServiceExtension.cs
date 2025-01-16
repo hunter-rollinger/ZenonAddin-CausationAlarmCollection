@@ -181,10 +181,10 @@ namespace CausationAlarmCollection
         private void Nullify()
         {   // reset button
             _project.VariableCollection["Addin_CausationAlarm"].SetValue(0, false);
-            //_project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, "");
+            //  _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, "");
             _project.VariableCollection["Addin_CausationAlarm_Latch"].SetValue(0, false);
             _project.VariableCollection["Addin_CausationAlarm_Active"].SetValue(0, false);
-            _project.VariableCollection["ActiveAlarmClasses[0]"].SetValue(0, 0);
+            //  _project.VariableCollection["ActiveAlarmClasses[0]"].SetValue(0, 0);
             UpdateVariables();
         }
 
