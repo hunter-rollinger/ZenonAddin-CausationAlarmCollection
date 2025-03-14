@@ -3,6 +3,11 @@ using Scada.AddIn.Contracts;
 using Scada.AddIn.Contracts.Variable;
 using Scada.AddIn.Contracts.AlarmMessageList;
 using System.Linq;
+using System.Timers;
+using Scada.AddIn.Contracts.MetadataSynchronizer;
+using Scada.AddIn.Contracts.MessageControl;
+using Scada.AddIn.Contracts.Function;
+using System.Runtime.CompilerServices;
 
 namespace CausationAlarmCollection
 {
@@ -10,6 +15,8 @@ namespace CausationAlarmCollection
     public class ProjectServiceExtension : IProjectServiceExtension
     {
         #region IProjectServiceExtension implementation
+
+        #region Declarations
 
         IProject _project = null;
         IOnlineVariableContainer varUpdates = null;
@@ -30,6 +37,11 @@ namespace CausationAlarmCollection
         internal string alarmText = string.Empty; // causation alarm text (dynamic)
         internal int activeAlarmCount = 0;  // number of active alarms in alarm class
         internal bool alarmCaught = false;    // set via aml update
+
+        internal bool appUpdate = false;    // triggers every time the project is updated
+        internal Timer activateTimer;  // startup timer specifically to get alarms on startup
+
+        #endregion
 
         public void Start(IProject context, IBehavior behavior)
         {
@@ -57,8 +69,8 @@ namespace CausationAlarmCollection
                 _project.AlarmMessageList.AlarmEntryReceived += AML_EntryReceived;
                 _project.AlarmMessageList.AlarmEntryCleared += AML_EntryCleared;
 
-                // get current values in case of refresh while alarm is active
-                UpdateVariables();
+                appUpdate = true;   // set flag to check for alarms
+                WaitForZenon(8);     // send to timer delay function
             }
             #region catch
             catch (Exception ex)
@@ -117,7 +129,7 @@ namespace CausationAlarmCollection
             #endregion
         }
 
-        private void AML_EntryReceived(object sender, Scada.AddIn.Contracts.AlarmMessageList.AlarmEntryReceivedEventArgs e)
+        private void AML_EntryReceived(object sender, AlarmEntryReceivedEventArgs e)
         {   // triggers on ALL aml received
             try
             {
@@ -149,7 +161,7 @@ namespace CausationAlarmCollection
             #endregion
         }
 
-        private void AML_EntryCleared(object sender, Scada.AddIn.Contracts.AlarmMessageList.AlarmEntryClearedEventArgs e)
+        private void AML_EntryCleared(object sender, AlarmEntryClearedEventArgs e)
         {   // triggers on ALL aml clears
             try
             {
@@ -161,8 +173,19 @@ namespace CausationAlarmCollection
                     string entryText = activeEntry.Text;
                     string entryVariable = activeEntry.VariableName;
 
-                    if (entryText == alarmText && entryVariable == "Addin_CausationAlarm" && entryClass == 1)
-                    { _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, ""); }
+                    UpdateVariables();
+                    // check if machine is stopped before addin was live
+                    int zenonAlarms = int.Parse(_project.VariableCollection["ActiveAlarmClasses[0]"].GetValue(0).ToString());
+
+                    if (entryText == alarmText && entryVariable == "Addin_CausationAlarm" && entryClass == 1 && !IsPackMLAlarming())
+                    { 
+                        _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, ""); 
+                    }
+                    else if (entryText == alarmText && entryVariable == "Addin_CausationAlarm" && entryClass == 1 && IsPackMLAlarming() && zenonAlarms != 0)
+                    {
+                        appUpdate = true;   // set flag to check for alarms
+                        WaitForZenon(3);     // send to timer delay function
+                    }
                 }
             }
             #region catch
@@ -262,6 +285,65 @@ namespace CausationAlarmCollection
             #endregion
         }
 
+        private void WaitForZenon(int timeInSeconds)
+        {
+            try
+            {
+                if (activateTimer == null || !activateTimer.Enabled)
+                {
+                    activateTimer = new Timer(timeInSeconds*1000);
+                    activateTimer.Elapsed += CheckAlarmStatus;
+                    activateTimer.Start();
+                }
+            }
+            #region catch
+            catch (Exception ex)
+            {
+                _project.Parent.Parent.WriteLogEntry(
+                    Scada.AddIn.Contracts.Application.MessageLevel.Error,
+                    $"Error while checking alarm status variables in the Causation Alarm Collection Addin: {ex}",
+                    _project.Name.ToString()
+                    );
+                Nullify();
+            }
+            #endregion
+        }
+
+        private void CheckAlarmStatus(object sender, ElapsedEventArgs e)
+        {
+            try
+            {
+                UpdateVariables();
+                // check if machine is stopped before addin was live
+                int zenonAlarms = int.Parse(_project.VariableCollection["ActiveAlarmClasses[0]"].GetValue(0).ToString());
+                if ((IsPackMLAlarming() || zenonAlarms != 0) && appUpdate)
+                {
+                    var active_aml = _project.AlarmMessageList.GetAlarmEntryCollection("*");
+                    if (active_aml.Count > 0)
+                    {
+                        _project.VariableCollection["Addin_CausationAlarm_Text"].SetValue(0, active_aml.First().Text);
+                        _project.VariableCollection["Addin_CausationAlarm_Latch"].SetValue(0, true);
+                        _project.VariableCollection["Addin_CausationAlarm"].SetValue(0, true);
+                    }
+                }
+            }
+            #region catch
+            catch (Exception ex)
+            {
+                _project.Parent.Parent.WriteLogEntry(
+                    Scada.AddIn.Contracts.Application.MessageLevel.Error,
+                    $"Error while checking alarm status variables in the Causation Alarm Collection Addin: {ex}",
+                    _project.Name.ToString()
+                    );
+                Nullify();
+            }
+            #endregion
+            finally
+            {
+                activateTimer.Stop();
+                appUpdate = false;      // set to indicate that addin has updated
+            }
+        }
         #endregion
     }
 }

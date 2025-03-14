@@ -1,16 +1,6 @@
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\obj\Debug\CausationAlarmCollection.csproj.AssemblyReference.cache
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\obj\Debug\CausationAlarmCollection.csproj.CoreCompileInputs.cache
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\bin\Debug\CausationAlarmCollection.dll
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\bin\Debug\CausationAlarmCollection.pdb
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\bin\Debug\CausationAlarmCollection.scadaAddIn
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\bin\Debug\Scada.AddIn.Contracts.xml
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\obj\Debug\Causatio.B2472E81.Up2Date
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\obj\Debug\CausationAlarmCollection.dll
-C:\~REPOs\A - CausationAlarmCollection\.git\CausationAlarmCollection\obj\Debug\CausationAlarmCollection.pdb
 C:\~REPOs\A - CausationAlarmCollection\bin\Debug\CausationAlarmCollection.dll
 C:\~REPOs\A - CausationAlarmCollection\bin\Debug\CausationAlarmCollection.pdb
 C:\~REPOs\A - CausationAlarmCollection\bin\Debug\CausationAlarmCollection.scadaAddIn
-C:\~REPOs\A - CausationAlarmCollection\bin\Debug\Scada.AddIn.Contracts.xml
 C:\~REPOs\A - CausationAlarmCollection\obj\Debug\CausationAlarmCollection.csproj.AssemblyReference.cache
 C:\~REPOs\A - CausationAlarmCollection\obj\Debug\CausationAlarmCollection.csproj.CoreCompileInputs.cache
 C:\~REPOs\A - CausationAlarmCollection\obj\Debug\Causatio.B2472E81.Up2Date

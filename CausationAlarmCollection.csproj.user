@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
-    <ScadaSelectedDebugTargetInstanceId>c83adaf9-b5fd-4348-ba75-7d5217bc9aa0</ScadaSelectedDebugTargetInstanceId>
-    <ScadaSelectedDebugTargetName>Service Engine S17803_MBE</ScadaSelectedDebugTargetName>
+    <ScadaSelectedDebugTargetInstanceId>3ed7c623-8b28-40e5-8641-595f8edb4bae</ScadaSelectedDebugTargetInstanceId>
+    <ScadaSelectedDebugTargetName>Service Engine S17803</ScadaSelectedDebugTargetName>
+    <EnableUnmanagedDebugging>true</EnableUnmanagedDebugging>
+    <EnableSQLServerDebugging>true</EnableSQLServerDebugging>
+    <RemoteDebugEnabled>false</RemoteDebugEnabled>
   </PropertyGroup>
 </Project>
